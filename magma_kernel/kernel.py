@@ -446,13 +446,8 @@ class MagmaKernel(Kernel):
                 return {"status": "abort", "execution_count": self.execution_count}
 
         # Auto-exit debugger, preserving the initial error state.
-        # In current Magma under -x, a single "q" always exits the debugger
-        # fully and discards buffered input, so the loop body runs once
-        # and the wedge-recovery branch is unreachable — both are kept as
-        # defensive guards in case that ever changes. Only the mocked
-        # tests in test_kernel_unit.py exercise the multi-iteration and
-        # wedge paths; do not try to construct a live nested-debugger
-        # test, it cannot be triggered.
+        # In current Magma under -x a single "q" exits the debugger fully,
+        # so the retry loop and the wedge branch below are defensive only.
         if result.state == MagmaState.DEBUGGER:
             saved_had_error = result.had_error
             saved_erp = result.erp
