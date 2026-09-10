@@ -348,10 +348,7 @@ class MagmaKernel(Kernel):
         if not self.process.alive:
             return self._ok_reply()
 
-        stdout, _ = self._magma_eval(
-            'S := GetIdentifierNames("assigned_below"); '
-            'for s in S do print s; end for;'
-        )
+        stdout, _ = self._magma_eval("ShowIdentifiers();")
 
         if not silent and stdout.strip():
             self.send_response(

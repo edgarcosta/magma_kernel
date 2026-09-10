@@ -275,6 +275,8 @@ def test_magic_who(kernel):
     _reset_mock(kernel)
     result = kernel.do_execute("%who", silent=False)
     assert result["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "magic_who_var" in stdout
 
 
 def test_magic_load(kernel):

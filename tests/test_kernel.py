@@ -584,6 +584,7 @@ def test_magic_who(kc):
     _execute(kc, "magic_who_test := 42;")
     reply, stdout, stderr, _ = _execute(kc, "%who")
     assert reply["status"] == "ok"
+    assert "magic_who_test" in stdout
 
 
 def test_magic_load(kc):
