@@ -445,6 +445,16 @@ class MagmaKernel(Kernel):
             on_stderr("Interrupted during send. Magma process restarted.\n")
             self._start_magma()
             return {"status": "abort", "execution_count": self.execution_count}
+        except (OSError, RuntimeError) as exc:
+            self.log.warning("Magma process died during send: %s", exc)
+            on_stderr("Magma process died unexpectedly. Will restart on next execution.\n")
+            return {
+                "status": "error",
+                "execution_count": self.execution_count,
+                "ename": "MagmaCrash",
+                "evalue": "Magma process died unexpectedly",
+                "traceback": [],
+            }
 
         try:
             result = self.process.process_until_ready(callbacks)
