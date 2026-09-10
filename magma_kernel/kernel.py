@@ -232,8 +232,11 @@ class MagmaKernel(Kernel):
         if not token or not self.process.alive:
             return {"status": "ok", "found": False, "data": {}, "metadata": {}}
 
-        # Evaluating "Token;" on an intrinsic gives its signatures via SIG tags
-        stdout, stderr = self._magma_eval(f'{token};')
+        # "print Token;" on an intrinsic gives its signatures via SIG tags.
+        # The print prefix keeps inspection read-only: only an expression can
+        # follow it, so statement tokens such as "clear", "quit" or "v:=1"
+        # are syntax errors rather than commands run in the user's session.
+        stdout, stderr = self._magma_eval(f'print {token};')
 
         if stderr or not stdout.strip():
             # Not an intrinsic or errored — fall back to handbook link

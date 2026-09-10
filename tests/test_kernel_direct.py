@@ -190,6 +190,28 @@ def test_inspect_empty(kernel):
     assert not result["found"]
 
 
+def test_inspect_does_not_execute_keyword(kernel):
+    """Inspection must be read-only: inspecting 'clear' must not wipe state."""
+    _reset_mock(kernel)
+    kernel.do_execute("keep_me := 4321;", silent=False)
+    kernel.do_inspect("clear", 5)
+    _reset_mock(kernel)
+    kernel.do_execute("keep_me;", silent=False)
+    stdout, stderr = _get_streams(kernel)
+    assert "4321" in stdout, f"stdout={stdout!r} stderr={stderr!r}"
+
+
+def test_inspect_does_not_execute_assignment(kernel):
+    """Inspection on an assignment fragment must not assign in the session."""
+    _reset_mock(kernel)
+    kernel.do_execute("v := 1;", silent=False)
+    kernel.do_inspect("v:=987654", 9)
+    _reset_mock(kernel)
+    kernel.do_execute("v;", silent=False)
+    stdout, stderr = _get_streams(kernel)
+    assert "1" == stdout.strip(), f"stdout={stdout!r} stderr={stderr!r}"
+
+
 # --- is_complete ---
 
 
