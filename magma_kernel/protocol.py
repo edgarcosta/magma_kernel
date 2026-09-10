@@ -23,6 +23,7 @@ from typing import Callable, Optional
 
 TAG_MARKER = 0x81       # 129 - tag line marker byte
 EOT_BYTE = 0x04         # end-of-input-set byte
+DEL_BYTE = 0x7f         # alternate end-of-input-set byte
 CONT_BYTE = ord("C")    # continuation flag
 INDENT_WIDTH = 4        # spaces per indent level
 _BUF_SIZE = 4096        # read buffer size
@@ -430,9 +431,20 @@ class MagmaProcess:
             self._buf.extend(chunk)
 
     def send_input(self, code: str) -> None:
-        """Send an input set (code + EOT) to Magma."""
+        """Send an input set (code + EOT) to Magma.
+
+        Raises ValueError if *code* itself holds an end-of-input-set byte:
+        Magma would treat it as a delimiter and split the text into two
+        input sets, answering with two RDYs and desynchronizing every
+        later request from its reply.
+        """
         if self._proc is None or self._proc.stdin is None:
             raise RuntimeError("Magma process is not running")
+        if chr(EOT_BYTE) in code or chr(DEL_BYTE) in code:
+            raise ValueError(
+                "input contains an end-of-input-set delimiter byte "
+                "(0x04 or 0x7f)"
+            )
         self._proc.stdin.write(code.encode("utf-8") + bytes([EOT_BYTE]))
         self._proc.stdin.flush()
 

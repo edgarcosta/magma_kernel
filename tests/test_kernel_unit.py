@@ -109,3 +109,17 @@ def test_do_execute_returns_error_when_send_input_fails(kernel, caplog):
 
     assert reply["status"] == "error"
     assert reply["ename"] == "MagmaCrash"
+
+
+def test_do_execute_reports_rejected_input(kernel):
+    """A cell send_input refuses must come back as an error reply, not an exception."""
+    kernel.process.send_input = MagicMock(side_effect=ValueError(
+        "input contains an input-set delimiter byte",
+    ))
+    kernel.process.process_until_ready = lambda cb: ExecutionResult(
+        state=MagmaState.READY,
+    )
+
+    reply = kernel.do_execute('print "A";\x04print "B";', silent=False)
+
+    assert reply["status"] == "error"

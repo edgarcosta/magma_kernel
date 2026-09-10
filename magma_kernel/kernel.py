@@ -253,7 +253,10 @@ class MagmaKernel(Kernel):
         # The print prefix keeps inspection read-only: only an expression can
         # follow it, so statement tokens such as "clear", "quit" or "v:=1"
         # are syntax errors rather than commands run in the user's session.
-        stdout, stderr = self._magma_eval(f'print {token};')
+        try:
+            stdout, stderr = self._magma_eval(f'print {token};')
+        except ValueError:
+            return {"status": "ok", "found": False, "data": {}, "metadata": {}}
 
         if stderr or not stdout.strip():
             # Not an intrinsic or errored — fall back to handbook link
@@ -460,6 +463,15 @@ class MagmaKernel(Kernel):
 
         try:
             self.process.send_input(code)
+        except ValueError as exc:
+            on_stderr(f"{exc}\n")
+            return {
+                "status": "error",
+                "execution_count": self.execution_count,
+                "ename": "InputError",
+                "evalue": str(exc),
+                "traceback": [],
+            }
         except KeyboardInterrupt:
             # Interrupt arrived during write — input may be incomplete.
             # Kill and restart to avoid a deadlocked pipe.
@@ -625,6 +637,8 @@ class MagmaKernel(Kernel):
         try:
             self.process.send_input(f'Completion("{token_escaped}", {len(token)});')
             result = self.process.process_until_ready(cb)
+        except ValueError:
+            return default
         except (OSError, RuntimeError) as exc:
             self.log.warning("Magma process died during completion send: %s", exc)
             return default

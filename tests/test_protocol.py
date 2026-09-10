@@ -1479,3 +1479,27 @@ class TestStartupTimeout:
             proc.stop(force=True)
         # Must fail fast, not after the full 3600s sleep.
         assert time.monotonic() - t0 < 5.0
+
+
+@pytest.mark.skipif(MAGMA is None, reason="Magma not found on PATH")
+class TestEmbeddedInputSetDelimiter:
+    """Cell text holding a raw 0x04/0x7f must not split into two input sets."""
+
+    def test_embedded_delimiter_rejected_without_desync(self):
+        from magma_kernel.protocol import MagmaCallbacks, MagmaState, MagmaProcess
+        proc = MagmaProcess()
+        proc.start()
+        try:
+            for byte in ("\x04", "\x7f"):
+                with pytest.raises(ValueError, match="delimiter"):
+                    proc.send_input('print "A";' + byte + 'print "B";')
+
+            out = []
+            proc.send_input('print "C";')
+            r = proc.process_until_ready(MagmaCallbacks(
+                on_stdout=lambda s: out.append(s),
+            ))
+            assert r.state == MagmaState.READY
+            assert "C" in "".join(out)
+        finally:
+            proc.stop(force=True)
