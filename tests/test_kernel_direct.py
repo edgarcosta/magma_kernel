@@ -564,6 +564,10 @@ def test_is_complete_nested_block_comment(kernel):
     assert kernel.do_is_complete("/* /* if */ */ x := 1;")["status"] == "complete"
 
 
+def test_is_complete_keyword_after_escaped_quote_in_string(kernel):
+    assert kernel.do_is_complete(r'x := "a \" for";')["status"] == "complete"
+
+
 # --- Magics edge cases ---
 
 
