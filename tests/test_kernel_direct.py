@@ -254,7 +254,7 @@ def test_magic_time_error_caret(kernel):
     result = kernel.do_execute("%time x := ;", silent=False)
     assert result["status"] == "error"
     # The caret should point within "x := ;" (col 5), not offset by the
-    # "__t := Cputime(); " prefix (19 chars).
+    # "<scratch> := Cputime(); " prefix.
     caret_lines = [l for l in result["traceback"] if "^" in l]
     if caret_lines:
         # Verify the source line shown is the user's code, not the wrapper
@@ -520,3 +520,18 @@ def test_completion_no_matches(kernel):
     """Completion for a nonsense prefix returns empty."""
     result = kernel.do_complete("zzzznotreal", 11)
     assert result["matches"] == []
+
+
+def test_magic_time_leaves_user_variables_alone(kernel):
+    """%time neither clobbers a user's __t nor fails when the cell sets it."""
+    _reset_mock(kernel)
+    kernel.do_execute('__t := "mine";', silent=False)
+    kernel.do_execute("%time x := 1;", silent=False)
+    _reset_mock(kernel)
+    kernel.do_execute("__t;", silent=False)
+    stdout, _ = _get_streams(kernel)
+    assert "mine" in stdout
+
+    _reset_mock(kernel)
+    result = kernel.do_execute('%time __t := "sentinel";', silent=False)
+    assert result["status"] == "ok"
