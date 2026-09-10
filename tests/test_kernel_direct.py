@@ -339,6 +339,22 @@ def test_magic_reset(kernel):
     assert result["status"] == "error"
 
 
+def test_magic_who_runs_rest_of_cell(kernel):
+    _reset_mock(kernel)
+    result = kernel.do_execute("%who\nafter_who := 5; after_who;", silent=False)
+    assert result["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "5" in stdout
+
+
+def test_magic_reset_runs_rest_of_cell(kernel):
+    _reset_mock(kernel)
+    result = kernel.do_execute("%reset\nafter_reset := 7; after_reset;", silent=False)
+    assert result["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "7" in stdout
+
+
 def test_magic_unknown(kernel):
     _reset_mock(kernel)
     result = kernel.do_execute("%notamagic", silent=False)

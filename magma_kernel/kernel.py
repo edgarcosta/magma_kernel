@@ -293,10 +293,16 @@ class MagmaKernel(Kernel):
             return self._magic_time(args, silent, allow_stdin)
         elif magic == "load":
             return self._magic_load(args, silent, allow_stdin)
-        elif magic in ("who", "whos"):
-            return self._magic_who(silent)
-        elif magic == "reset":
-            return self._magic_reset(silent)
+        elif magic in ("who", "whos", "reset"):
+            # These magics take no arguments, so anything the DOTALL match
+            # swallowed is user code and must still be executed.
+            if magic == "reset":
+                reply = self._magic_reset(silent)
+            else:
+                reply = self._magic_who(silent)
+            if args and reply.get("status") == "ok":
+                return self._execute_code(args, silent, allow_stdin)
+            return reply
         else:
             return None  # unknown magic, treat as Magma code
 
