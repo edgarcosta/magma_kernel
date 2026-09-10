@@ -1,4 +1,4 @@
-"""In-process tests for MagmaKernel — calls kernel methods directly.
+"""In-process tests for MagmaKernel - calls kernel methods directly.
 
 These tests instantiate MagmaKernel without ipykernel's IPKernelApp,
 mocking only the Jupyter messaging layer.  This gives full coverage

@@ -17,7 +17,7 @@ from magma_kernel.protocol import ExecutionResult, MagmaState
 
 @pytest.fixture
 def kernel():
-    """Build a MagmaKernel with a mocked process — no Magma required."""
+    """Build a MagmaKernel with a mocked process - no Magma required."""
     k = MagmaKernel.__new__(MagmaKernel)
     k.log = logging.getLogger("test_kernel_unit")
     k.iopub_socket = MagicMock()

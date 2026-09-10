@@ -1,4 +1,4 @@
-"""Tests for the Magma Pygments lexer — no Magma required."""
+"""Tests for the Magma Pygments lexer - no Magma required."""
 
 import pytest
 from pygments.token import (

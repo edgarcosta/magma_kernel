@@ -4,21 +4,21 @@ A Jupyter kernel for the [Magma computer algebra system](http://magma.maths.usyd
 
 ## Features
 
-- **Structured `-x` protocol** — communicates with Magma via pipes, no PTY hacks or temp files
-- **Errors to stderr** — runtime, parse, and user errors are routed to stderr with structured error replies and caret position annotations
-- **Tab completion** — via Magma's built-in `Completion()` intrinsic
-- **Shift-tab inspection** — shows intrinsic signatures, falls back to handbook links
-- **Streaming output** — output is delivered line-by-line as it is produced, not buffered
-- **Syntax highlighting** — Pygments lexer powered by [tree-sitter-magma](https://github.com/edgarcosta/tree-sitter-magma) for accurate context-sensitive highlighting in `nbconvert` exports
-- **`?keyword`** — opens a search link to Magma's online handbook
+- **Structured `-x` protocol** - communicates with Magma via pipes, no PTY hacks or temp files
+- **Errors to stderr** - runtime, parse, and user errors are routed to stderr with structured error replies and caret position annotations
+- **Tab completion** - via Magma's built-in `Completion()` intrinsic
+- **Shift-tab inspection** - shows intrinsic signatures, falls back to handbook links
+- **Streaming output** - output is delivered line-by-line as it is produced, not buffered
+- **Syntax highlighting** - Pygments lexer powered by [tree-sitter-magma](https://github.com/edgarcosta/tree-sitter-magma) for accurate context-sensitive highlighting in `nbconvert` exports
+- **`?keyword`** - opens a search link to Magma's online handbook
 - **Automatic semicolon appending** for bare statements
-- **No input size limit** — code is piped directly (the old PTY approach had a ~64KB limit)
+- **No input size limit** - code is piped directly (the old PTY approach had a ~64KB limit)
 - **Multi-line input support** with keyword balancing (`for`/`end for`, `if`/`end if`, etc.)
-- **Interrupt handling** — Ctrl-C sends SIGINT to the Magma process group
-- **Crash recovery** — auto-restarts Magma if the process dies
-- **Debugger auto-exit** — if `SetDebugOnError(true)` triggers the debugger, the kernel exits it automatically
-- **`read`/`readi` support** — interactive input via Jupyter's stdin; clean error in non-interactive contexts
-- **Execution history** — up-arrow history in `jupyter console`
+- **Interrupt handling** - Ctrl-C sends SIGINT to the Magma process group
+- **Crash recovery** - auto-restarts Magma if the process dies
+- **Debugger auto-exit** - if `SetDebugOnError(true)` triggers the debugger, the kernel exits it automatically
+- **`read`/`readi` support** - interactive input via Jupyter's stdin; clean error in non-interactive contexts
+- **Execution history** - up-arrow history in `jupyter console`
 - **Line magics**: `%time`, `%load`, `%who`, `%reset`
 - **Help menu links** to the Magma Handbook and Tutorial
 
@@ -86,10 +86,10 @@ pytest tests/ -v
 ```
 
 Tests are split into four files:
-- `tests/test_protocol.py` — protocol parser, accumulator, buffering, and live `MagmaProcess` tests
-- `tests/test_kernel_direct.py` — in-process kernel tests (calls `do_execute` etc. directly)
-- `tests/test_kernel.py` — full Jupyter integration tests via `KernelManager`
-- `tests/test_lexer.py` — Pygments lexer tests
+- `tests/test_protocol.py` - protocol parser, accumulator, buffering, and live `MagmaProcess` tests
+- `tests/test_kernel_direct.py` - in-process kernel tests (calls `do_execute` etc. directly)
+- `tests/test_kernel.py` - full Jupyter integration tests via `KernelManager`
+- `tests/test_lexer.py` - Pygments lexer tests
 
 Tests that require Magma are skipped automatically when it is not on `PATH`.
 

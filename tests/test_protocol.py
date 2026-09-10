@@ -1,4 +1,4 @@
-"""Unit tests for magma_kernel.protocol — no Magma required.
+"""Unit tests for magma_kernel.protocol - no Magma required.
 
 Tests in TestMagmaProcess require Magma on PATH and are skipped otherwise.
 """
@@ -424,7 +424,7 @@ class TestReadLine:
 
 @pytest.fixture(scope="module")
 def bare_kernel():
-    """A MagmaKernel instance with no Magma process — for pure-Python methods."""
+    """A MagmaKernel instance with no Magma process - for pure-Python methods."""
     from magma_kernel.kernel import MagmaKernel
     return MagmaKernel.__new__(MagmaKernel)
 
@@ -874,11 +874,11 @@ class TestMagmaProcess:
 
             # We should get at least 3 callbacks (one per print)
             assert len(timestamps) >= 3, f"Expected >=3 callbacks, got {len(timestamps)}"
-            # The time span should be non-trivial — not all at time zero.
+            # The time span should be non-trivial - not all at time zero.
             # Each &+[...1000000] takes ~10-50ms, so total > 20ms.
             span = timestamps[-1] - timestamps[0]
             assert span > 0.01, (
-                f"All callbacks arrived within {span:.3f}s — output may be buffered"
+                f"All callbacks arrived within {span:.3f}s - output may be buffered"
             )
         finally:
             proc.stop(force=True)
@@ -1012,7 +1012,7 @@ class TestMagmaProcess:
         elapsed = time.monotonic() - start
         assert not proc.alive
         # Should finish within ~10s (2s drain + 5s wait + overhead)
-        assert elapsed < 15, f"Graceful stop took {elapsed:.1f}s — may have hung"
+        assert elapsed < 15, f"Graceful stop took {elapsed:.1f}s - may have hung"
 
     # --- Error paths ---
 
@@ -1092,8 +1092,8 @@ class TestMagmaProcess:
         proc = self._make()
         try:
             stderr_parts = []
-            # Send incomplete code — an 'if' without 'end if'
-            # Note: we must NOT append ';' ourselves — the ENE test
+            # Send incomplete code - an 'if' without 'end if'
+            # Note: we must NOT append ';' ourselves - the ENE test
             # needs genuinely incomplete code.
             proc.send_input("if true then")
             result = proc.process_until_ready(MagmaCallbacks(
@@ -1206,7 +1206,7 @@ class TestMagmaProcess:
             ))
             assert r.state == MagmaState.DEBUGGER
 
-            # Inspect variable 'n' — should print 5
+            # Inspect variable 'n' - should print 5
             out = []
             proc.send_line("p n")
             r2 = proc.process_until_ready(MagmaCallbacks(
@@ -1279,7 +1279,7 @@ class TestMagmaProcess:
             proc.send_input("procedure Boom() error \"x\"; end procedure; Boom();")
             proc.process_until_ready(MagmaCallbacks(on_stderr=lambda s: None))
 
-            # `list 0` is an invalid count for the list command — Magma emits a DE tag
+            # `list 0` is an invalid count for the list command - Magma emits a DE tag
             err = []
             proc.send_line("list 0")
             r = proc.process_until_ready(MagmaCallbacks(

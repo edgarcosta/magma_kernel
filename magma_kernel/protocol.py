@@ -422,7 +422,7 @@ class MagmaProcess:
             except OSError:
                 return None
             if not chunk:
-                # EOF — return partial line if any
+                # EOF - return partial line if any
                 if self._buf:
                     line = bytes(self._buf)
                     self._buf.clear()

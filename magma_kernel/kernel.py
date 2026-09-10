@@ -241,7 +241,7 @@ class MagmaKernel(Kernel):
         elif depth > 0:
             return {"status": "incomplete", "indent": "    "}
         else:
-            # More closers than openers — odd, let Magma decide
+            # More closers than openers - odd, let Magma decide
             return {"status": "unknown"}
 
     def do_inspect(self, code, cursor_pos, detail_level=0, omit_sections=()):
@@ -259,7 +259,7 @@ class MagmaKernel(Kernel):
             return {"status": "ok", "found": False, "data": {}, "metadata": {}}
 
         if stderr or not stdout.strip():
-            # Not an intrinsic or errored — fall back to handbook link
+            # Not an intrinsic or errored - fall back to handbook link
             url = _HANDBOOK_BASE + quote(token)
             safe = html.escape(token)
             return {
@@ -476,7 +476,7 @@ class MagmaKernel(Kernel):
                 "traceback": [],
             }
         except KeyboardInterrupt:
-            # Interrupt arrived during write — input may be incomplete.
+            # Interrupt arrived during write - input may be incomplete.
             # Kill and restart to avoid a deadlocked pipe.
             self.process.stop(force=True)
             on_stderr("Interrupted during send. Magma process restarted.\n")
@@ -500,7 +500,7 @@ class MagmaKernel(Kernel):
             try:
                 result = self.process.process_until_ready(callbacks)
             except KeyboardInterrupt:
-                # Second interrupt during recovery — kill and restart
+                # Second interrupt during recovery - kill and restart
                 self.process.stop(force=True)
                 on_stderr("Double interrupt. Magma process restarted.\n")
                 self._start_magma()
