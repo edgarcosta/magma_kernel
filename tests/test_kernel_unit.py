@@ -82,16 +82,17 @@ def test_do_complete_warns_when_process_dies_mid_call(kernel, caplog):
                for rec in caplog.records)
 
 
-def test_magma_eval_logs_when_process_dies(kernel, caplog):
-    """_magma_eval should log a warning if process_until_ready returns DEAD."""
+def test_inspect_logs_when_process_dies(kernel, caplog):
+    """do_inspect should log a warning if Magma dies while evaluating the token."""
     kernel.process.process_until_ready = lambda cb: ExecutionResult(
         state=MagmaState.DEAD,
     )
 
     with caplog.at_level(logging.WARNING, logger="test_kernel_unit"):
-        stdout, stderr = kernel._magma_eval("Foo;")
+        reply = kernel.do_inspect("Foo", 3)
 
     # Should not raise; should produce a warning in the log.
+    assert reply["status"] == "ok"
     assert any("died" in rec.message.lower() or "dead" in rec.message.lower()
                for rec in caplog.records)
 
