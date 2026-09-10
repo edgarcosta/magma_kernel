@@ -461,8 +461,16 @@ class TestDoIsComplete:
         assert bare_kernel.do_is_complete('x := "for end for";')["status"] == "complete"
 
     def test_line_comment_with_keyword(self, bare_kernel):
-        assert bare_kernel.do_is_complete("x := 1; // for end for")["status"] == "incomplete"
+        assert bare_kernel.do_is_complete("x := 1; // for end for")["status"] == "complete"
         assert bare_kernel.do_is_complete("// for\nx := 1;")["status"] == "complete"
+
+    def test_trailing_comment_complete(self, bare_kernel):
+        assert bare_kernel.do_is_complete("x := 1; /* done */")["status"] == "complete"
+        assert bare_kernel.do_is_complete("for i in [1..3] do // go")["status"] == "incomplete"
+
+    def test_magic_and_help_complete(self, bare_kernel):
+        assert bare_kernel.do_is_complete("%who")["status"] == "complete"
+        assert bare_kernel.do_is_complete("?Integers")["status"] == "complete"
 
     def test_block_comment_with_keyword(self, bare_kernel):
         assert bare_kernel.do_is_complete("/* for */ x := 1;")["status"] == "complete"

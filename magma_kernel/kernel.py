@@ -205,12 +205,17 @@ class MagmaKernel(Kernel):
         if not code:
             return {"status": "incomplete", "indent": ""}
 
-        if not code.endswith(";"):
-            # No trailing semicolon — could be mid-block or incomplete
-            return {"status": "incomplete", "indent": "    "}
+        # Magics and help requests are executable as typed, without a semicolon
+        if code.startswith("?") or _LINE_MAGIC_RE.match(code):
+            return {"status": "complete"}
 
         # Strip strings and comments, then count block keywords
         stripped = _strip_block_comments(_STRING_OR_COMMENT_RE.sub("", code))
+
+        if not stripped.rstrip().endswith(";"):
+            # No trailing semicolon: could be mid-block or incomplete
+            return {"status": "incomplete", "indent": "    "}
+
         depth = 0
         for m in _KEYWORD_RE.finditer(stripped):
             kw = re.sub(r"\s+", " ", m.group(1)).lower()
