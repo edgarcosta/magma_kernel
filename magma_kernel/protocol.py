@@ -620,15 +620,27 @@ class MagmaProcess:
                 return
             logger.debug("Drained stale interrupt response")
 
+    def _kill_group(self) -> None:
+        """SIGKILL the whole process group.
+
+        Magma is spawned with ``start_new_session=True``; children it
+        forks via ``System(...)`` share its group and would otherwise
+        survive a kill aimed at the leader alone.
+        """
+        try:
+            os.killpg(os.getpgid(self._proc.pid), signal.SIGKILL)
+        except OSError:
+            try:
+                self._proc.kill()
+            except OSError:
+                pass
+
     def stop(self, force: bool = False) -> None:
         """Stop the Magma process."""
         if self._proc is None:
             return
         if force:
-            try:
-                self._proc.kill()
-            except OSError:
-                pass
+            self._kill_group()
             self._proc.wait()
         else:
             try:
@@ -657,7 +669,7 @@ class MagmaProcess:
             try:
                 self._proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                self._proc.kill()
+                self._kill_group()
                 self._proc.wait()
         if self._stderr_thread is not None:
             self._stderr_thread.join(timeout=2)
