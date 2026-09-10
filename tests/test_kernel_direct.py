@@ -156,6 +156,18 @@ def test_help(kernel):
     assert "magma.maths.usyd.edu.au" in html
 
 
+def test_help_url_encodes_keyword(kernel):
+    _reset_mock(kernel)
+    result = kernel.do_execute("?General Linear Group", silent=False)
+    assert result["status"] == "ok"
+    calls = [c for c in kernel.send_response.call_args_list
+             if c[0][1] == "display_data"]
+    assert calls
+    html = calls[0][0][2]["data"]["text/html"]
+    assert "General%20Linear%20Group" in html
+    assert 'href="' in html and "General Linear Group</a>" in html
+
+
 # --- Completion ---
 
 
