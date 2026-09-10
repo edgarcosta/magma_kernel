@@ -82,6 +82,18 @@ def test_do_complete_warns_when_process_dies_mid_call(kernel, caplog):
                for rec in caplog.records)
 
 
+def test_do_complete_escapes_backslash_and_quote_in_token(kernel):
+    """Backslashes must be escaped before quotes, or Magma sees a broken string."""
+    kernel.process.process_until_ready = lambda cb: ExecutionResult(
+        state=MagmaState.DEAD,
+    )
+
+    kernel.do_complete(r'a\"b', 4)
+
+    payload = kernel.process.send_input.call_args.args[0]
+    assert payload == r'Completion("a\\\"b", 4);'
+
+
 def test_magma_eval_logs_when_process_dies(kernel, caplog):
     """_magma_eval should log a warning if process_until_ready returns DEAD."""
     kernel.process.process_until_ready = lambda cb: ExecutionResult(
