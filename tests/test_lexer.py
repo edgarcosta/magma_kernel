@@ -277,3 +277,10 @@ def test_entry_point_registered():
     assert isinstance(lex, MagmaLexer)
 
 
+
+
+def test_indices_are_character_offsets(lexer):
+    """Pygments indices must be character offsets, not UTF-8 byte offsets."""
+    code = '/*é*/ x := "éé";\n'
+    for index, _tok, value in lexer.get_tokens_unprocessed(code):
+        assert code[index : index + len(value)] == value

@@ -215,7 +215,20 @@ class MagmaLexer(Lexer):
                 for child in node.children:
                     yield from walk(child)
 
-        yield from walk(tree.root_node)
+        # tree-sitter reports byte offsets, but Pygments defines the index of a
+        # token as its character offset into text.
+        if len(source) == len(text):
+            byte_to_char = range(len(source) + 1)
+        else:
+            byte_to_char = []
+            for char_index, char in enumerate(text):
+                byte_to_char.extend([char_index] * len(char.encode("utf-8")))
+            byte_to_char.append(len(text))
+
+        for index, token, value in walk(tree.root_node):
+            yield byte_to_char[index], token, value
 
         if prev_end < len(source):
-            yield prev_end, Text, source[prev_end:].decode("utf-8", errors="replace")
+            yield byte_to_char[prev_end], Text, source[prev_end:].decode(
+                "utf-8", errors="replace"
+            )
