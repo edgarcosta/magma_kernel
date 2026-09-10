@@ -121,3 +121,16 @@ class TestDoCompleteSendInputRaises:
         assert reply["matches"] == []
         assert reply["cursor_start"] == 0
         assert reply["cursor_end"] == 7
+
+
+def test_do_execute_returns_error_when_send_input_fails(kernel, caplog):
+    """A dead pipe during send must yield an error reply, not an escaping exception."""
+    kernel.process.send_input = MagicMock(side_effect=BrokenPipeError("broken pipe"))
+    kernel.process.process_until_ready = MagicMock(
+        side_effect=AssertionError("should not be called"))
+
+    with caplog.at_level(logging.WARNING, logger="test_kernel_unit"):
+        reply = kernel.do_execute("1+1;", silent=True)
+
+    assert reply["status"] == "error"
+    assert reply["ename"] == "MagmaCrash"
