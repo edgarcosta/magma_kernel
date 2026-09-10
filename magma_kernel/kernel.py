@@ -335,10 +335,13 @@ class MagmaKernel(Kernel):
             code += ";"
 
         original_code = code
-        prefix = "__t := Cputime(); "
+        # Reserved scratch name, deleted afterwards, so that a user
+        # variable of the same name is neither read nor clobbered.
+        scratch = "__magma_kernel_time_start"
+        prefix = f"{scratch} := Cputime(); "
         # Newline, not a space: a trailing // comment in the user code would
         # otherwise swallow the closing Cputime call.
-        timed_code = f"{prefix}{code}\nCputime(__t);"
+        timed_code = f"{prefix}{code}\nCputime({scratch}); delete {scratch};"
         return self._execute_code(
             timed_code, silent, allow_stdin,
             original_code=original_code, _erp_col_offset=len(prefix),
