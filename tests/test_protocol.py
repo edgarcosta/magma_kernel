@@ -763,6 +763,27 @@ class TestMagmaProcess:
         finally:
             proc.stop(force=True)
 
+    def test_drain_stale_leaves_no_orphan_response(self):
+        """After draining a stale idle interrupt, the next command's output
+        must arrive with that command, not one cell late."""
+        from magma_kernel.protocol import MagmaCallbacks, MagmaState
+        proc = self._make()
+        try:
+            proc.interrupt()
+            time.sleep(0.5)
+
+            proc.drain_stale_responses()
+
+            out = []
+            proc.send_input("print 42;")
+            r = proc.process_until_ready(MagmaCallbacks(
+                on_stdout=lambda s: out.append(s),
+            ))
+            assert r.state == MagmaState.READY
+            assert "42" in "".join(out)
+        finally:
+            proc.stop(force=True)
+
     # --- Streaming ---
 
     def test_output_streams_per_line(self):
