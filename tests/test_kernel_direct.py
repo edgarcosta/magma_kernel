@@ -359,6 +359,22 @@ def test_crash_during_execution_returns_error(kernel):
     kernel._start_magma()
 
 
+def test_cell_after_crash_restarts_without_reap_delay(kernel):
+    """The cell right after a DEAD result must restart, not crash again.
+
+    No sleep between the two calls: the child has not been reaped yet, so
+    poll() still reports None while the process is known to be DEAD.
+    """
+    _reset_mock(kernel)
+    first = kernel.do_execute("quit;", silent=False)
+    assert first["status"] == "error"
+    _reset_mock(kernel)
+    second = kernel.do_execute("1+1;", silent=False)
+    assert second["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "2" in stdout
+
+
 def test_crash_recovery(kernel):
     _reset_mock(kernel)
     # Kill the process externally
