@@ -599,8 +599,10 @@ class MagmaProcess:
         After an interrupt, Magma may emit INT+RDY even if it was already
         in the READY state.  These stale responses cause the next
         ``process_until_ready`` to return immediately with no output.
-        This method sends a no-op input and repeats until the response
-        is non-interrupted, consuming all stale sequences.
+        This method sends a single no-op input and then reads responses
+        until a non-interrupted one arrives, consuming all stale
+        sequences.  Sending one no-op per read would leave an orphan RDY
+        in the pipe for every stale sequence drained.
 
         Safe to call on a dead or broken process: returns silently if the
         process is gone, and swallows ``OSError`` / ``RuntimeError`` from
@@ -609,9 +611,13 @@ class MagmaProcess:
         logger = log or self._log
         if not self.alive:
             return
+        try:
+            self.send_input("_ := 0;")
+        except (OSError, RuntimeError) as exc:
+            logger.debug("drain_stale_responses: process gone (%s)", exc)
+            return
         for _ in range(10):
             try:
-                self.send_input("_ := 0;")
                 r = self.process_until_ready(MagmaCallbacks())
             except (OSError, RuntimeError) as exc:
                 logger.debug("drain_stale_responses: process gone (%s)", exc)
