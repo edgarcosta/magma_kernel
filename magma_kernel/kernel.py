@@ -329,7 +329,9 @@ class MagmaKernel(Kernel):
 
         original_code = code
         prefix = "__t := Cputime(); "
-        timed_code = f"{prefix}{code} Cputime(__t);"
+        # Newline, not a space: a trailing // comment in the user code would
+        # otherwise swallow the closing Cputime call.
+        timed_code = f"{prefix}{code}\nCputime(__t);"
         return self._execute_code(
             timed_code, silent, allow_stdin,
             original_code=original_code, _erp_col_offset=len(prefix),
