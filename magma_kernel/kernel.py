@@ -198,6 +198,10 @@ class MagmaKernel(Kernel):
                 entries = list(reversed(deduped))
         else:
             entries = []
+        if output:
+            # Outputs are not stored, so the spec-required (input, output)
+            # pair carries None for the output half.
+            entries = [(s, l, (c, None)) for s, l, c in entries]
         return {"status": "ok", "history": entries}
 
     def do_is_complete(self, code):

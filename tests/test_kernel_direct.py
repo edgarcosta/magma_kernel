@@ -441,6 +441,16 @@ def test_history_search_unique(kernel):
     assert codes.count("dup := 1;") == 1
 
 
+def test_history_output_true_tuple_shape(kernel):
+    kernel._history.clear()
+    kernel._history_count = 0
+    kernel.do_execute("a := 1;", silent=False, store_history=True)
+    result = kernel.do_history("tail", output=True, raw=True, n=1)
+    session, line, (inp, out) = result["history"][0]
+    assert inp == "a := 1;"
+    assert out is None
+
+
 def test_history_unknown_access_type(kernel):
     result = kernel.do_history("bogus", output=False, raw=True)
     assert result["history"] == []
