@@ -1287,6 +1287,31 @@ class TestMagmaProcess:
         finally:
             proc.stop(force=True)
 
+    def test_read_reply_with_embedded_newline(self):
+        """Only the first line of a read reply reaches Magma (API: exactly one line)."""
+        from magma_kernel.protocol import MagmaCallbacks, MagmaState
+        proc = self._make()
+        try:
+            proc.send_input('read x, "Name: "; x;')
+            out = []
+            result = proc.process_until_ready(MagmaCallbacks(
+                on_stdout=lambda s: out.append(s),
+                on_input_request=lambda prompt: '42\nprint "INJECTED";',
+            ))
+            assert result.state == MagmaState.READY
+            assert "42" in "".join(out)
+
+            out2 = []
+            proc.send_input('print "cell2";')
+            r2 = proc.process_until_ready(MagmaCallbacks(
+                on_stdout=lambda s: out2.append(s),
+            ))
+            assert r2.state == MagmaState.READY
+            assert "INJECTED" not in "".join(out2)
+            assert "cell2" in "".join(out2)
+        finally:
+            proc.stop(force=True)
+
     # --- Graceful quit ---
 
     def test_quit_via_input(self):

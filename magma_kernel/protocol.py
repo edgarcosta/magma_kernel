@@ -439,7 +439,9 @@ class MagmaProcess:
         """Send a newline-terminated line (debugger/read directives)."""
         if self._proc is None or self._proc.stdin is None:
             raise RuntimeError("Magma process is not running")
-        data = line if line.endswith("\n") else line + "\n"
+        # The protocol wants precisely one line here; anything after the first
+        # newline would be buffered by Magma as the start of the next input set.
+        data = line.split("\n", 1)[0].rstrip("\r") + "\n"
         self._proc.stdin.write(data.encode("utf-8"))
         self._proc.stdin.flush()
 
