@@ -379,9 +379,20 @@ class TestReadLine:
         """Lines longer than the buffer size."""
         proc, r, w = self._make_process_with_pipe()
         long_data = b"x" * 8192
-        os.write(w, long_data + b"\n")
-        os.close(w)
-        assert proc._read_line() == long_data
+
+        # The payload exceeds the pipe capacity on hosts where the kernel
+        # shrinks new pipes, so the write must not run on the reading thread.
+        def writer():
+            os.write(w, long_data + b"\n")
+            os.close(w)
+
+        t = threading.Thread(target=writer, daemon=True)
+        t.start()
+        try:
+            assert proc._read_line() == long_data
+        finally:
+            t.join(timeout=5)
+        assert not t.is_alive()
 
     def test_eof_mid_line(self):
         """EOF with partial line returns that partial line."""
