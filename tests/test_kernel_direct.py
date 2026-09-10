@@ -248,6 +248,15 @@ def test_magic_time(kernel):
     assert stdout  # timing output
 
 
+def test_magic_time_trailing_comment(kernel):
+    """Timing still prints when the timed code ends with a // comment."""
+    _reset_mock(kernel)
+    result = kernel.do_execute("%time x := 1; // note", silent=False)
+    assert result["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert stdout  # timing output
+
+
 def test_magic_time_error_caret(kernel):
     """Error caret in %time should point into the user's code, not the wrapper."""
     _reset_mock(kernel)
