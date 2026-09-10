@@ -179,9 +179,13 @@ class MagmaKernel(Kernel):
         if hist_access_type == "tail":
             entries = self._history[-(n or 10):]
         elif hist_access_type == "range":
+            # Protocol start/stop are 1-based execution counts, matched against
+            # each entry's own line number: line >= start and line < stop.
             lo = 0 if start is None else start
-            hi = len(self._history) if stop is None else stop
-            entries = self._history[lo:hi]
+            entries = [
+                e for e in self._history
+                if e[1] >= lo and (stop is None or e[1] < stop)
+            ]
         elif hist_access_type == "search":
             import fnmatch
             entries = [

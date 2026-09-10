@@ -416,8 +416,9 @@ def test_history_range(kernel):
     kernel.do_execute("a := 1;", silent=False, store_history=True)
     kernel.do_execute("b := 2;", silent=False, store_history=True)
     kernel.do_execute("c := 3;", silent=False, store_history=True)
-    result = kernel.do_history("range", output=False, raw=True, start=0, stop=2)
-    assert len(result["history"]) == 2
+    result = kernel.do_history("range", output=False, raw=True, start=1, stop=3)
+    assert [h[1] for h in result["history"]] == [1, 2]
+    assert [h[2] for h in result["history"]] == ["a := 1;", "b := 2;"]
 
 
 def test_history_range_stop_zero(kernel):
