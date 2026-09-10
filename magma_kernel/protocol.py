@@ -5,6 +5,7 @@ process, parses the tagged binary protocol, and exposes a callback-based API
 that ``kernel.py`` wires to Jupyter messages.
 """
 
+import codecs
 import logging
 import os
 import select
@@ -133,6 +134,7 @@ class ParsedLine:
     is_continuation: bool = False
     indent_level: int = 0
     args: tuple[int, ...] = ()
+    text_bytes: bytes = b""
 
 
 def parse_line(raw: bytes) -> ParsedLine:
@@ -185,8 +187,9 @@ def parse_line(raw: bytes) -> ParsedLine:
             raise ParseError(f"Bad format: expected 0x81 before text for {tag_name}")
         pos += 1
 
-        text = raw[pos:].decode("utf-8", errors="replace")
-        return ParsedLine(tag=tag, kind=kind, text=text,
+        text_bytes = raw[pos:]
+        text = text_bytes.decode("utf-8", errors="replace")
+        return ParsedLine(tag=tag, kind=kind, text=text, text_bytes=text_bytes,
                           is_continuation=is_continuation, indent_level=indent_level)
 
     elif kind == TagKind.STATUS:
@@ -225,6 +228,15 @@ class OutputAccumulator:
     def __init__(self):
         self._parts: list[str] = []
         self._has_content = False
+        # Magma splits text into 1024-byte records with no regard for UTF-8
+        # character boundaries, so decoding must carry a partial sequence
+        # across records instead of replacing it per record.
+        self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+    def _decode(self, parsed: ParsedLine) -> str:
+        if parsed.text_bytes:
+            return self._decoder.decode(parsed.text_bytes)
+        return self._decoder.decode(b"", final=True) + parsed.text
 
     @property
     def has_content(self) -> bool:
@@ -232,16 +244,18 @@ class OutputAccumulator:
 
     def append(self, parsed: ParsedLine) -> None:
         if parsed.is_continuation:
-            self._parts.append(parsed.text)
+            self._parts.append(self._decode(parsed))
         else:
+            self._parts.append(self._decoder.decode(b"", final=True))
             if self._has_content:
                 self._parts.append("\n")
             if parsed.indent_level > 0:
                 self._parts.append(" " * (parsed.indent_level * INDENT_WIDTH))
-            self._parts.append(parsed.text)
+            self._parts.append(self._decode(parsed))
         self._has_content = True
 
     def flush(self) -> str:
+        self._parts.append(self._decoder.decode(b"", final=True))
         text = "".join(self._parts)
         self._parts.clear()
         self._has_content = False

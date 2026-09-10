@@ -884,6 +884,26 @@ class TestMagmaProcess:
         finally:
             proc.stop(force=True)
 
+    def test_multibyte_char_spanning_record_boundary(self):
+        """A UTF-8 char split across Magma's 1024-byte record boundary survives.
+
+        The odd-length ASCII prefix makes a two-byte character straddle
+        the boundary; with an even prefix the split is character-aligned
+        and the bug is invisible.
+        """
+        from magma_kernel.protocol import MagmaCallbacks
+        proc = self._make()
+        try:
+            chunks = []
+            proc.send_input('print "A" cat "' + "\u00e9" * 800 + '";')
+            proc.process_until_ready(MagmaCallbacks(on_stdout=lambda s: chunks.append(s)))
+
+            combined = "".join(chunks)
+            assert combined.count("\u00e9") == 800
+            assert "\ufffd" not in combined
+        finally:
+            proc.stop(force=True)
+
     # --- Crash recovery ---
 
     def test_crash_detection(self):
