@@ -17,7 +17,7 @@ from magma_kernel.protocol import ExecutionResult, MagmaState
 
 @pytest.fixture
 def kernel():
-    """Build a MagmaKernel with a mocked process — no Magma required."""
+    """Build a MagmaKernel with a mocked process - no Magma required."""
     k = MagmaKernel.__new__(MagmaKernel)
     k.log = logging.getLogger("test_kernel_unit")
     k.iopub_socket = MagicMock()
@@ -43,7 +43,7 @@ def test_execute_loops_through_nested_debugger(kernel):
 
     # First DEBUGGER's had_error must be preserved through to the final reply
     assert reply["status"] == "error"
-    # send_line("q") should have been called exactly twice — once per DEBUGGER
+    # send_line("q") should have been called exactly twice - once per DEBUGGER
     q_calls = [c for c in kernel.process.send_line.call_args_list
                if c.args == ("q",)]
     assert len(q_calls) == 2
@@ -62,7 +62,7 @@ def test_execute_gives_up_on_wedged_debugger(kernel):
 
     reply = kernel._execute_code("DebugMe();", silent=False, allow_stdin=False)
 
-    # The reply must be terminal (not stuck in a loop) — error or abort is fine,
+    # The reply must be terminal (not stuck in a loop) - error or abort is fine,
     # but it must come back.
     assert reply["status"] in ("error", "abort")
 

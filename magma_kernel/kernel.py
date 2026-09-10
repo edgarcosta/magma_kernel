@@ -206,7 +206,7 @@ class MagmaKernel(Kernel):
             return {"status": "incomplete", "indent": ""}
 
         if not code.endswith(";"):
-            # No trailing semicolon — could be mid-block or incomplete
+            # No trailing semicolon - could be mid-block or incomplete
             return {"status": "incomplete", "indent": "    "}
 
         # Strip strings and comments, then count block keywords
@@ -224,7 +224,7 @@ class MagmaKernel(Kernel):
         elif depth > 0:
             return {"status": "incomplete", "indent": "    "}
         else:
-            # More closers than openers — odd, let Magma decide
+            # More closers than openers - odd, let Magma decide
             return {"status": "unknown"}
 
     def do_inspect(self, code, cursor_pos, detail_level=0, omit_sections=()):
@@ -236,7 +236,7 @@ class MagmaKernel(Kernel):
         stdout, stderr = self._magma_eval(f'{token};')
 
         if stderr or not stdout.strip():
-            # Not an intrinsic or errored — fall back to handbook link
+            # Not an intrinsic or errored - fall back to handbook link
             url = _HANDBOOK_BASE + quote(token)
             safe = html.escape(token)
             return {
@@ -425,7 +425,7 @@ class MagmaKernel(Kernel):
         try:
             self.process.send_input(code)
         except KeyboardInterrupt:
-            # Interrupt arrived during write — input may be incomplete.
+            # Interrupt arrived during write - input may be incomplete.
             # Kill and restart to avoid a deadlocked pipe.
             self.process.stop(force=True)
             on_stderr("Interrupted during send. Magma process restarted.\n")
@@ -439,7 +439,7 @@ class MagmaKernel(Kernel):
             try:
                 result = self.process.process_until_ready(callbacks)
             except KeyboardInterrupt:
-                # Second interrupt during recovery — kill and restart
+                # Second interrupt during recovery - kill and restart
                 self.process.stop(force=True)
                 on_stderr("Double interrupt. Magma process restarted.\n")
                 self._start_magma()
@@ -448,7 +448,7 @@ class MagmaKernel(Kernel):
         # Auto-exit debugger, preserving the initial error state.
         # In current Magma under -x, a single "q" always exits the debugger
         # fully and discards buffered input, so the loop body runs once
-        # and the wedge-recovery branch is unreachable — both are kept as
+        # and the wedge-recovery branch is unreachable - both are kept as
         # defensive guards in case that ever changes. Only the mocked
         # tests in test_kernel_unit.py exercise the multi-iteration and
         # wedge paths; do not try to construct a live nested-debugger

@@ -222,7 +222,7 @@ def test_long_output_10000_lines(kc):
     We verify the execution succeeds and produces substantial output.
     The exact line count may be lower than 10000 because Jupyter's ZMQ
     iopub channel can drop messages under high volume (HWM limit), but
-    the protocol layer delivers all lines — verified separately in
+    the protocol layer delivers all lines - verified separately in
     test_protocol.py::TestReadLine and by direct MagmaProcess tests.
     """
     n = 10000
@@ -246,7 +246,7 @@ def test_long_single_value(kc):
 
 
 def test_long_single_value_100k(kc):
-    """A single 100K-character string output — many continuation tags."""
+    """A single 100K-character string output - many continuation tags."""
     n = 100000
     code = f's := &cat[IntegerToString(i mod 10) : i in [1..{n}]]; s;'
     reply, stdout, stderr, _ = _execute(kc, code, timeout=60)
@@ -274,7 +274,7 @@ def test_large_input_many_statements(kc):
 
 
 def test_large_input_5000_statements(kc):
-    """5000 statements — roughly 73KB of code."""
+    """5000 statements - roughly 73KB of code."""
     n = 5000
     lines = [f"x{i} := {i};" for i in range(n)]
     lines.append(f"x{n-1};")
@@ -294,7 +294,7 @@ def test_large_input_long_string_literal(kc):
 
 
 def test_large_input_256KB_string(kc):
-    """A 256KB string literal — well past the old PTY 64KB ceiling."""
+    """A 256KB string literal - well past the old PTY 64KB ceiling."""
     n = 256 * 1024
     payload = "B" * n
     code = f's := "{payload}"; #s;'
@@ -304,7 +304,7 @@ def test_large_input_256KB_string(kc):
 
 
 def test_large_input_1MB_string(kc):
-    """A 1MB string literal — impossible with pexpect, trivial with pipes."""
+    """A 1MB string literal - impossible with pexpect, trivial with pipes."""
     n = 1024 * 1024
     payload = "C" * n
     code = f's := "{payload}"; #s;'
@@ -347,7 +347,7 @@ def test_multi_statement(kc):
 
 
 def test_interrupt_infinite_loop(kernel):
-    """Interrupt an infinite loop — kernel should return abort and stay alive."""
+    """Interrupt an infinite loop - kernel should return abort and stay alive."""
     km, kc = kernel
     msg_id = kc.execute("while true do x := 1; end while;")
     # Give it a moment to start running
@@ -472,7 +472,7 @@ def test_output_streams_incrementally(kc):
         elif msg["msg_type"] == "status" and msg["content"]["execution_state"] == "idle":
             break
 
-    # We should get more than 1 stream message — output is flushed
+    # We should get more than 1 stream message - output is flushed
     # line-by-line, not accumulated into a single batch.
     assert len(stdout_msgs) > 1, (
         f"Expected multiple stream messages, got {len(stdout_msgs)}: {stdout_msgs}"
@@ -489,9 +489,9 @@ def test_slow_output_not_delayed(kc):
 
     We use a computation that produces output, does work, produces more
     output. With pipe-based streaming, each chunk should be delivered as
-    it arrives — unlike the old adaptive-timeout polling approach.
+    it arrives - unlike the old adaptive-timeout polling approach.
     """
-    # Print, do some work, print again — should see distinct messages
+    # Print, do some work, print again - should see distinct messages
     code = (
         "print 1;\n"
         "x := &+[i : i in [1..100000]];\n"  # ~10ms of work

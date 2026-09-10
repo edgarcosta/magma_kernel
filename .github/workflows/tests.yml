@@ -46,6 +46,6 @@ jobs:
 
       # Tests that require Magma auto-skip via @pytest.mark.skipif
       # when `magma` is not on PATH. Once Magma is available on the
-      # runner, they will run automatically — no workflow changes needed.
+      # runner, they will run automatically - no workflow changes needed.
       - name: Run all tests
         run: pytest tests/ -v
