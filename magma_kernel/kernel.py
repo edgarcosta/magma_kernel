@@ -30,7 +30,7 @@ _BLOCK_CLOSERS = {
 # Regex to strip strings and comments for keyword balancing.
 # Block comments (/* ... */) are handled separately by _strip_block_comments
 # because Magma supports nesting and regex cannot handle that.
-_STRING_OR_COMMENT_RE = re.compile(r'"[^"]*"|//[^\n]*')
+_STRING_OR_COMMENT_RE = re.compile(r'"(?:[^"\\]|\\.)*"|//[^\n]*')
 
 # Regex to find keywords (whole words only)
 _KEYWORD_RE = re.compile(
