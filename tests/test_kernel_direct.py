@@ -502,6 +502,27 @@ def test_read_non_interactive(kernel):
     assert "does not support stdin" in stderr
 
 
+def test_read_stdin_eof(kernel):
+    """EOF at a read prompt should abort the cell and leave the kernel usable."""
+    _reset_mock(kernel)
+    kernel.raw_input = MagicMock(side_effect=EOFError())
+    try:
+        result = kernel.do_execute(
+            'read x, "Name: "; x;',
+            silent=False,
+            allow_stdin=True,
+        )
+    finally:
+        del kernel.raw_input
+    assert result["status"] in ("abort", "error")
+    _, stderr = _get_streams(kernel)
+    assert "aborted" in stderr
+    _reset_mock(kernel)
+    assert kernel.do_execute("1+1;", silent=False)["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "2" in stdout
+
+
 # --- Completion edge cases ---
 
 

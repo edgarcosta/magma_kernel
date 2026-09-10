@@ -407,7 +407,18 @@ class MagmaKernel(Kernel):
 
         def on_input_request(prompt):
             if allow_stdin:
-                return self.raw_input(prompt)
+                try:
+                    return self.raw_input(prompt)
+                except Exception as exc:
+                    # EOF at the prompt, revoked stdin, or a malformed reply.
+                    # Magma is still blocked in its read, so take the abort
+                    # path rather than letting this escape do_execute.
+                    on_stderr(
+                        "Input request aborted "
+                        f"({type(exc).__name__}); skipping read/readi\n"
+                    )
+                    self.process.interrupt()
+                    raise InputAborted()
             else:
                 on_stderr(
                     "read/readi directive requires interactive input, "
