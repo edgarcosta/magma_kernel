@@ -304,7 +304,13 @@ class MagmaProcess:
 
     @property
     def alive(self) -> bool:
-        return self._proc is not None and self._proc.poll() is None
+        # DEAD is recorded on EOF/QUIT before the child is reaped, so
+        # poll() alone still reports None for a process known to be gone.
+        return (
+            self._proc is not None
+            and self._state is not MagmaState.DEAD
+            and self._proc.poll() is None
+        )
 
     def start(self) -> str:
         """Spawn ``magma -x``, read until first RDY, return banner text."""
