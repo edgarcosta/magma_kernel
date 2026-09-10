@@ -5,6 +5,7 @@ Tests in TestMagmaProcess require Magma on PATH and are skipped otherwise.
 
 import os
 import shutil
+import signal
 import struct
 import threading
 import time
@@ -944,6 +945,43 @@ class TestMagmaProcess:
         proc.stop(force=True)
         assert not proc.alive
         assert proc._proc is None
+
+    def test_force_stop_kills_system_children(self, tmp_path):
+        """Force stop must kill the whole process group, not just Magma.
+
+        Magma's System(...) children share Magma's process group; killing
+        only the leader leaves them running, reparented to init.
+        """
+        from magma_kernel.protocol import MagmaCallbacks
+        pidfile = tmp_path / "child.pid"
+        proc = self._make()
+        child_pid = None
+        try:
+            proc.send_input(
+                'System("sleep 300 & echo $! > %s");' % pidfile
+            )
+            proc.process_until_ready(MagmaCallbacks())
+            child_pid = int(pidfile.read_text().strip())
+            os.kill(child_pid, 0)
+
+            proc.stop(force=True)
+
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    os.kill(child_pid, 0)
+                except ProcessLookupError:
+                    child_pid = None
+                    break
+                time.sleep(0.1)
+            assert child_pid is None, "System(...) child survived stop(force=True)"
+        finally:
+            proc.stop(force=True)
+            if child_pid is not None:
+                try:
+                    os.kill(child_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
     def test_stop_already_stopped(self):
         """Stopping a process that is already stopped is a no-op."""
