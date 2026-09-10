@@ -12,6 +12,7 @@ import logging
 import os
 import shutil
 import tempfile
+import threading
 from unittest.mock import MagicMock
 
 import pytest
@@ -393,6 +394,31 @@ def test_shutdown_and_restart(kernel):
     assert result["status"] == "ok"
     stdout, _ = _get_streams(kernel)
     assert "6" in stdout
+
+
+def test_shutdown_and_restart_off_main_thread(kernel):
+    # ipykernel dispatches shutdown_request on its control thread, where
+    # signal.signal() is illegal.
+    box = {}
+
+    def run():
+        try:
+            box["result"] = kernel.do_shutdown(restart=True)
+        except BaseException as exc:  # noqa: BLE001
+            box["error"] = exc
+
+    t = threading.Thread(target=run)
+    t.start()
+    t.join(90)
+    assert not t.is_alive()
+    assert "error" not in box, box["error"]
+    assert box["result"]["status"] == "ok"
+    assert kernel.process.alive
+    _reset_mock(kernel)
+    result = kernel.do_execute("4+4;", silent=False)
+    assert result["status"] == "ok"
+    stdout, _ = _get_streams(kernel)
+    assert "8" in stdout
 
 
 # --- Large I/O ---

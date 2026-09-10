@@ -308,17 +308,17 @@ class MagmaProcess:
 
     def start(self) -> str:
         """Spawn ``magma -x``, read until first RDY, return banner text."""
-        sig = signal.signal(signal.SIGINT, signal.SIG_DFL)
-        try:
-            self._proc = subprocess.Popen(
-                [self._magma_path, "-x"],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                start_new_session=True,
-            )
-        finally:
-            signal.signal(signal.SIGINT, sig)
+        # Reset SIGINT in the child rather than around Popen in the parent:
+        # start() runs on ipykernel's control thread during a restart, and
+        # signal.signal() is legal only on the main thread.
+        self._proc = subprocess.Popen(
+            [self._magma_path, "-x"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+        )
 
         self._buf = bytearray()
         self._state = MagmaState.STARTING
