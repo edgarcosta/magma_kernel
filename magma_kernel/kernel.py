@@ -83,18 +83,22 @@ def _extract_token(code, cursor_pos):
     return token
 
 
-def _format_error_position(code, erp):
-    """Build a caret line showing the parse-stop position within the input.
+def _format_error_position(code, erp, pos=None):
+    """Build a caret line showing the error position within the input.
 
     *erp* is a 4-tuple ``(start_line, start_col, stop_line, stop_col)``
-    from the ERP tag (0-based).  Per the Magma -x protocol, the second
-    pair is where parsing stopped after detecting the error, not the
-    precise error location (which would come from a separate ``POS``
-    tag).  Returns a string with the offending source line and a caret
-    pointer at the parse-stop position, or empty string if positions
-    are out of range.
+    from the ERP tag (0-based); its second pair is where parsing stopped
+    after detecting the error, which can be past the offending token.
+    *pos* is the ``(line, col)`` pair from the POS tag, the exact start
+    of the offending token, and is used when present; POS is not always
+    emitted, so ERP's parse-stop position remains the fallback.
+    Returns a string with the offending source line and a caret pointer,
+    or empty string if positions are out of range.
     """
-    _, _, stop_line, stop_col = erp
+    if pos is not None and len(pos) >= 2:
+        stop_line, stop_col = pos[0], pos[1]
+    else:
+        _, _, stop_line, stop_col = erp
     lines = code.splitlines()
     if stop_line < 0 or stop_line >= len(lines):
         return ""
@@ -498,6 +502,7 @@ class MagmaKernel(Kernel):
         if result.state == MagmaState.DEBUGGER:
             saved_had_error = result.had_error
             saved_erp = result.erp
+            saved_pos = result.pos
             attempts = 0
             while result.state == MagmaState.DEBUGGER and attempts < 10:
                 try:
@@ -522,6 +527,7 @@ class MagmaKernel(Kernel):
             result.had_error = result.had_error or saved_had_error
             if saved_erp is not None:
                 result.erp = saved_erp
+                result.pos = saved_pos
 
         # Drain stale RDY from interrupt delivered while Magma was idle
         if result.interrupted:
@@ -551,6 +557,7 @@ class MagmaKernel(Kernel):
             src = original_code if original_code is not None else code
             if result.erp is not None:
                 erp = result.erp
+                pos = result.pos
                 if _erp_col_offset and len(erp) >= 4:
                     sl, sc, stop_l, stop_c = erp[:4]
                     if sl == 0:
@@ -558,7 +565,10 @@ class MagmaKernel(Kernel):
                     if stop_l == 0:
                         stop_c = max(0, stop_c - _erp_col_offset)
                     erp = (sl, sc, stop_l, stop_c) + erp[4:]
-                pos_text = _format_error_position(src, erp)
+                if _erp_col_offset and pos is not None and len(pos) >= 2:
+                    if pos[0] == 0:
+                        pos = (pos[0], max(0, pos[1] - _erp_col_offset)) + pos[2:]
+                pos_text = _format_error_position(src, erp, pos)
                 if pos_text:
                     tb_lines.append(pos_text)
             return {

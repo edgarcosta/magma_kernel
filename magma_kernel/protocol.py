@@ -283,6 +283,7 @@ class ExecutionResult:
     interrupted: bool = False
     incomplete: bool = False
     erp: Optional[tuple[int, ...]] = None
+    pos: Optional[tuple[int, ...]] = None
 
 
 @dataclass
@@ -596,10 +597,12 @@ class MagmaProcess:
 
             if tag == Tag.ERP:
                 result.erp = parsed.args
+                result.pos = None  # POS, if any, follows its ERP
                 result.had_error = True
                 continue
 
             if tag == Tag.POS:
+                result.pos = parsed.args
                 continue
 
     def _drain_stderr(self) -> None:
