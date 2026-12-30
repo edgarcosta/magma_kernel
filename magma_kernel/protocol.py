@@ -255,6 +255,16 @@ class OutputAccumulator:
             self._parts.append(self._decode(parsed))
         self._has_content = True
 
+    def take(self) -> str:
+        """Return the text appended so far and keep the current line open.
+
+        As in xmagma.c, the newline ending a line waits for the next
+        non-continuation record or for ``flush``, so text shows as Magma prints it.
+        """
+        text = "".join(self._parts)
+        self._parts.clear()
+        return text
+
     def flush(self) -> str:
         self._parts.append(self._decoder.decode(b"", final=True))
         text = "".join(self._parts)
@@ -493,7 +503,13 @@ class MagmaProcess:
             flush_stderr()
 
         while True:
-            raw = self._read_line()
+            try:
+                raw = self._read_line()
+            except KeyboardInterrupt:
+                # The kernel resumes in a fresh call after an interrupt, so
+                # hand over the newline still held for the current line.
+                flush_both()
+                raise
             if raw is None:
                 flush_both()
                 self._state = MagmaState.DEAD
@@ -517,18 +533,19 @@ class MagmaProcess:
                 if tag in _STDOUT_TAGS:
                     # Flush stderr before switching to stdout
                     flush_stderr()
-                    # Stream on every non-continuation line
-                    if not parsed.is_continuation and stdout_acc.has_content:
-                        flush_stdout()
                     stdout_acc.append(parsed)
+                    text = stdout_acc.take()
+                    if text:
+                        callbacks.on_stdout(text)
                 elif tag in _PROMPT_TAGS:
                     prompt_acc.append(parsed)
                 elif tag in _STDERR_TAGS:
                     # Flush stdout before switching to stderr
                     flush_stdout()
-                    if not parsed.is_continuation and stderr_acc.has_content:
-                        flush_stderr()
                     stderr_acc.append(parsed)
+                    text = stderr_acc.take()
+                    if text:
+                        callbacks.on_stderr(text)
                     if tag in _ERROR_TAGS:
                         result.had_error = True
                     # RDI_ER: per spec, treat as implicit input request

@@ -806,6 +806,22 @@ class TestMagmaProcess:
 
     # --- Streaming ---
 
+    def test_output_arrives_while_magma_runs(self):
+        """A printed line reaches the callback before Magma prints the next one."""
+        from magma_kernel.protocol import MagmaCallbacks
+        proc = self._make()
+        try:
+            arrivals = []
+            proc.send_input("print 1; Sleep(3); print 2;")
+            start = time.monotonic()
+            proc.process_until_ready(MagmaCallbacks(
+                on_stdout=lambda s: arrivals.append((time.monotonic() - start, s)),
+            ))
+            assert "".join(text for _, text in arrivals) == "1\n2\n"
+            assert arrivals[0][0] < 2
+        finally:
+            proc.stop(force=True)
+
     def test_output_streams_per_line(self):
         """Each non-continuation output line triggers a callback, not batched."""
         from magma_kernel.protocol import MagmaCallbacks

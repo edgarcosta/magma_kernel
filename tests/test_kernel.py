@@ -347,24 +347,33 @@ def test_multi_statement(kc):
 
 
 def test_interrupt_infinite_loop(kernel):
-    """Interrupt an infinite loop - kernel should return abort and stay alive."""
+    """Interrupt an infinite loop - kernel should return abort and stay alive.
+
+    The line printed before the loop must still reach the notebook.
+    """
     km, kc = kernel
-    msg_id = kc.execute("while true do x := 1; end while;")
+    msg_id = kc.execute('print "started"; while true do x := 1; end while;')
     # Give it a moment to start running
-    time.sleep(0.5)
+    time.sleep(1)
     km.interrupt_kernel()
     reply = kc.get_shell_msg(timeout=30)
     assert reply["parent_header"]["msg_id"] == msg_id
     status = reply["content"]["status"]
     assert status in ("abort", "error"), f"Expected abort or error, got {status}"
     # Drain iopub
+    stdout = ""
     while True:
         try:
             msg = kc.get_iopub_msg(timeout=5)
-            if msg["msg_type"] == "status" and msg["content"]["execution_state"] == "idle":
-                break
         except Exception:
             break
+        if msg["parent_header"].get("msg_id") != msg_id:
+            continue
+        if msg["msg_type"] == "stream" and msg["content"]["name"] == "stdout":
+            stdout += msg["content"]["text"]
+        if msg["msg_type"] == "status" and msg["content"]["execution_state"] == "idle":
+            break
+    assert stdout == "started\n"
     # Kernel should still work
     reply, stdout, _, _ = _execute(kc, "1+1;")
     assert reply["status"] == "ok"
