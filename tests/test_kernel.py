@@ -647,17 +647,21 @@ def test_error_position_caret(kc):
     assert any("^" in line for line in tb), f"No caret in traceback: {tb}"
 
 
-def test_error_caret_uses_exact_pos(kc):
+@pytest.mark.parametrize("code", [
+    "1 + 1; 3*2 - 1/0 - 7;",
+    # Magma counts columns in bytes, and "é" takes two of them.
+    'x := "é"; 3*2 - 1/0 - 7;',
+])
+def test_error_caret_uses_exact_pos(kc, code):
     """The caret points at the offending token (POS), not the parse-stop
     column from ERP, which sits further right for lookahead errors."""
-    code = "1 + 1; 3*2 - 1/0 - 7;"
     reply, stdout, stderr, _ = _execute(kc, code)
     assert reply["status"] == "error"
     tb = reply.get("traceback", [])
     caret_lines = [ln for line in tb for ln in line.splitlines() if ln.strip() == "^"]
     assert caret_lines, f"No caret in traceback: {tb}"
-    # Traceback caret lines are indented by two spaces; POS is column 15,
-    # the '0' of '1/0', while ERP stops at column 17 (the following '-').
+    # Traceback caret lines are indented by two spaces; POS is the '0' of
+    # '1/0', while ERP stops at the '-' after it.
     assert caret_lines[0].index("^") - 2 == code.index("1/0") + 2
 
 

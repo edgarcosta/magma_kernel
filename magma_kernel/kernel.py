@@ -103,6 +103,8 @@ def _format_error_position(code, erp, pos=None):
     if stop_line < 0 or stop_line >= len(lines):
         return ""
     src_line = lines[stop_line]
+    # Magma counts columns in UTF-8 bytes; the caret needs characters.
+    stop_col = len(src_line.encode("utf-8")[:stop_col].decode("utf-8", "ignore"))
     caret = " " * stop_col + "^"
     return f"  {src_line}\n  {caret}\n"
 
